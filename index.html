@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FirstPay — pay someone who has no trustline yet</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  h1 { margin-bottom: .2rem; } .sub { color: #555; margin-top: 0; }
+  input { width: 100%; padding: .6rem; font-family: monospace; box-sizing: border-box; }
+  button { padding: .6rem 1.2rem; margin-top: .5rem; cursor: pointer; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin: 1rem 0; word-break: break-all; }
+  .pending { border-left: 6px solid #2e7d32; } .expired { border-left: 6px solid #c62828; }
+  .settled { border-left: 6px solid #888; }
+  code { font-size: .85em; } a { color: #1565c0; }
+</style>
+</head>
+<body>
+<h1>FirstPay</h1>
+<p class="sub">Pay a Stellar newcomer who has no trustline yet. The money waits as a
+claimable balance: they claim it when ready, and if the deadline passes the sender
+reclaims it — funds are never stuck. Testnet demo.</p>
+
+<label for="q">Claimable balance ID (72 hex) or account (G…)</label>
+<input id="q" placeholder="00000000… or G…">
+<button id="go">Look up on Horizon testnet</button>
+<div id="out"></div>
+
+<h2>Sample lifecycle (real testnet run)</h2>
+<div class="card">
+  <p>Sender <code>GCFLAETXODBXDC46THXMMTDQ3LMUF3IVXWBKHSFILRV7KXBAMLEBMECY</code><br>Recipient (no trustline at payment time) <code>GAXTWOGUD56NHFCSF5PYNL47HPQBF255ON45VQM4EGMYARWTKW3AOU3N</code></p>
+  <ol>
+    <li>Create claimable balance 25 USDX — <a href="https://stellar.expert/explorer/testnet/tx/29b90998dcbe8794e8ec8f7be5327865ca9c3f867c82041780182b832c07848a">tx 29b90998dcbe8794e8ec8f7be5327865ca9c3f867c82041780182b832c07848a</a><br>
+        balance <code>0000000019489c8dc98d7d74c0839fe65b1e906e985b4037d8077e9b2c10bee6830e33e0</code></li>
+    <li>Recipient adds trustline and claims — <a href="https://stellar.expert/explorer/testnet/tx/2628789ad1308ad542241f8219512f691e30c8fd122a2fcebec63f2bacf51a21">tx 2628789ad1308ad542241f8219512f691e30c8fd122a2fcebec63f2bacf51a21</a></li>
+    <li>Second balance (120s expiry) expires, late claim rejected, sender reclaims —
+        <a href="https://stellar.expert/explorer/testnet/tx/027a090641f7ffd9e150811064e1aeeb8fa7ab425d1fc7ecd74d62caf4ebf799">tx 027a090641f7ffd9e150811064e1aeeb8fa7ab425d1fc7ecd74d62caf4ebf799</a><br>
+        balance <code>00000000522bbc63dae4cd71386858ba7eed54c0493e4c4796188cd1a40a241028cad4d9</code></li>
+  </ol>
+</div>
+
+<script>
+"use strict";
+const HORIZON = "https://horizon-testnet.stellar.org";
+
+function predicateExpirySeconds(predicate) {
+  if (!predicate || typeof predicate !== "object") return null;
+  if ("before_relative_time" in predicate) return parseInt(predicate.before_relative_time, 10);
+  if ("not" in predicate) return predicateExpirySeconds(predicate.not);
+  return null;
+}
+
+// Mirrors firstpay_logic.balance_status (Python). Expiry is approximated as
+// last_modified_time + predicate seconds; the ledger enforces the exact edge.
+function balanceStatus(record, nowMs) {
+  if (!record) return { status: "claimed_or_reclaimed", secondsLeft: null };
+  let seconds = null;
+  for (const c of record.claimants || []) {
+    const found = predicateExpirySeconds(c.predicate);
+    if (found !== null) { seconds = found; break; }
+  }
+  if (seconds === null) return { status: "unconditional", secondsLeft: null };
+  const expiresMs = Date.parse(record.last_modified_time) + seconds * 1000;
+  const secondsLeft = Math.round((expiresMs - (nowMs || Date.now())) / 1000);
+  return { status: secondsLeft > 0 ? "pending" : "expired_reclaimable", secondsLeft };
+}
+
+function render(record) {
+  const s = balanceStatus(record);
+  const cls = s.status === "pending" ? "pending" : s.status === "expired_reclaimable" ? "expired" : "settled";
+  const countdown = s.secondsLeft === null ? "" :
+    s.secondsLeft > 0 ? `Recipient window closes in ${s.secondsLeft}s.` :
+    `Recipient window closed ${-s.secondsLeft}s ago — sender may reclaim.`;
+  const claimants = (record.claimants || []).map(c =>
+    `<li><code>${c.destination}</code> — ${JSON.stringify(c.predicate)}</li>`).join("");
+  return `<div class="card ${cls}"><strong>${s.status}</strong> · ${record.amount} ${record.asset}
+    <br>Balance <code>${record.id}</code><br>${countdown}
+    <ul>${claimants}</ul></div>`;
+}
+
+async function lookup() {
+  const q = document.getElementById("q").value.trim();
+  const out = document.getElementById("out");
+  out.innerHTML = "Loading…";
+  try {
+    if (/^[0-9a-fA-F]{72}$/.test(q)) {
+      const r = await fetch(`${HORIZON}/claimable_balances/${q}`);
+      if (r.status === 404) {
+        out.innerHTML = `<div class="card settled"><strong>claimed_or_reclaimed</strong> —
+          this balance no longer exists on Horizon; it was already settled.</div>`;
+        return;
+      }
+      out.innerHTML = render(await r.json());
+    } else if (/^G[A-Z2-7]{55}$/.test(q)) {
+      const r = await fetch(`${HORIZON}/claimable_balances?claimant=${q}&limit=20`);
+      const data = await r.json();
+      const records = data._embedded.records;
+      out.innerHTML = records.length ? records.map(render).join("") :
+        `<div class="card settled">No open claimable balances for this account.</div>`;
+    } else {
+      out.innerHTML = `<div class="card expired">Enter a 72-hex balance ID or a G… account.</div>`;
+    }
+  } catch (e) {
+    out.innerHTML = `<div class="card expired">Horizon lookup failed: ${e.message}</div>`;
+  }
+}
+
+if (typeof document !== "undefined") {
+  document.getElementById("go").addEventListener("click", lookup);
+}
+if (typeof module !== "undefined") {
+  module.exports = { predicateExpirySeconds, balanceStatus };
+}
+</script>
+</body>
+</html>

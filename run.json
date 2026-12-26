@@ -1,0 +1,93 @@
+{
+  "network": "testnet",
+  "asset": "USDX",
+  "steps": [
+    {
+      "step": "keys",
+      "at": "2026-12-25T04:12:50.441834+00:00",
+      "issuer": "GBFHYBSJV6STST365YH7Z6B66RGJQQKGIGZ7BI3AXMRJBSHO63IJOWWP",
+      "sender": "GCFLAETXODBXDC46THXMMTDQ3LMUF3IVXWBKHSFILRV7KXBAMLEBMECY",
+      "recipient": "GAXTWOGUD56NHFCSF5PYNL47HPQBF255ON45VQM4EGMYARWTKW3AOU3N"
+    },
+    {
+      "step": "funded",
+      "at": "2026-12-25T04:13:05.618546+00:00",
+      "via": "friendbot"
+    },
+    {
+      "step": "sender_trustline",
+      "at": "2026-12-25T04:13:10.069826+00:00",
+      "tx": "b4a3c9d6db2b41671bc7c9f4ac2308af4b665303d01eeffbb9abc9716ce02a19"
+    },
+    {
+      "step": "issuer_pays_sender",
+      "at": "2026-12-25T04:13:15.069033+00:00",
+      "tx": "b945dc7d36c742e71e45b32b4a2acf44240fe3d24bae9fc935cfe4ceb4a9bf42",
+      "amount": "1000 USDX"
+    },
+    {
+      "step": "create_claimable_balance",
+      "at": "2026-12-25T04:13:20.069121+00:00",
+      "tx": "29b90998dcbe8794e8ec8f7be5327865ca9c3f867c82041780182b832c07848a",
+      "balance_id": "0000000019489c8dc98d7d74c0839fe65b1e906e985b4037d8077e9b2c10bee6830e33e0",
+      "amount": "25 USDX",
+      "expiry_s": 3600
+    },
+    {
+      "step": "recipient_trustline",
+      "at": "2026-12-25T04:13:25.068434+00:00",
+      "tx": "1a29846bd276face1c227392e769616b801609c69fce3c535fd5429a3e6d07d2"
+    },
+    {
+      "step": "recipient_claims",
+      "at": "2026-12-25T04:13:29.289746+00:00",
+      "tx": "2628789ad1308ad542241f8219512f691e30c8fd122a2fcebec63f2bacf51a21",
+      "balance_id": "0000000019489c8dc98d7d74c0839fe65b1e906e985b4037d8077e9b2c10bee6830e33e0"
+    },
+    {
+      "step": "create_short_expiry_balance",
+      "at": "2026-12-25T04:13:34.070174+00:00",
+      "tx": "b1500511411d4f79ca00b7b9363e02fe3468277005b9997c4bec02bddcee24d0",
+      "balance_id": "00000000522bbc63dae4cd71386858ba7eed54c0493e4c4796188cd1a40a241028cad4d9",
+      "amount": "10 USDX",
+      "expiry_s": 120
+    },
+    {
+      "step": "late_claim",
+      "at": "2026-12-25T04:15:54.292749+00:00",
+      "result": "rejected (BadRequestError)"
+    },
+    {
+      "step": "sender_reclaims",
+      "at": "2026-12-25T04:15:59.070455+00:00",
+      "tx": "027a090641f7ffd9e150811064e1aeeb8fa7ab425d1fc7ecd74d62caf4ebf799",
+      "balance_id": "00000000522bbc63dae4cd71386858ba7eed54c0493e4c4796188cd1a40a241028cad4d9"
+    },
+    {
+      "step": "final_balance",
+      "at": "2026-12-25T04:15:59.175714+00:00",
+      "account": "sender",
+      "usdx": "975.0000000"
+    },
+    {
+      "step": "final_balance",
+      "at": "2026-12-25T04:15:59.271762+00:00",
+      "account": "recipient",
+      "usdx": "25.0000000"
+    }
+  ],
+  "accounts": {
+    "issuer": "GBFHYBSJV6STST365YH7Z6B66RGJQQKGIGZ7BI3AXMRJBSHO63IJOWWP",
+    "sender": "GCFLAETXODBXDC46THXMMTDQ3LMUF3IVXWBKHSFILRV7KXBAMLEBMECY",
+    "recipient": "GAXTWOGUD56NHFCSF5PYNL47HPQBF255ON45VQM4EGMYARWTKW3AOU3N"
+  },
+  "claim_balance_id": "0000000019489c8dc98d7d74c0839fe65b1e906e985b4037d8077e9b2c10bee6830e33e0",
+  "tx_create": "29b90998dcbe8794e8ec8f7be5327865ca9c3f867c82041780182b832c07848a",
+  "tx_claim": "2628789ad1308ad542241f8219512f691e30c8fd122a2fcebec63f2bacf51a21",
+  "reclaim_balance_id": "00000000522bbc63dae4cd71386858ba7eed54c0493e4c4796188cd1a40a241028cad4d9",
+  "tx_create_short_expiry": "b1500511411d4f79ca00b7b9363e02fe3468277005b9997c4bec02bddcee24d0",
+  "late_claim": "rejected (BadRequestError)",
+  "tx_reclaim": "027a090641f7ffd9e150811064e1aeeb8fa7ab425d1fc7ecd74d62caf4ebf799",
+  "sender_usdx_balance": "975.0000000",
+  "recipient_usdx_balance": "25.0000000"
+}
